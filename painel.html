@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Painel Auxílio — Demo</title>
+<style>
+  :root{
+    --bg-top:#4f0060;
+    --bg-bottom:#050307;
+    --neon:#ff2fb0;
+    --neon-2:#d01ea0;
+    --panel:#151219;
+    --text:#f0e9f4;
+    --muted: rgba(255,255,255,0.45);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }  html,body{height:100%;margin:0;}
+body{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: radial-gradient(ellipse at top, rgba(140,0,140,0.9) 0%, rgba(18,6,22,1) 40%, #020002 100%);
+  color:var(--text);
+  padding:28px;
+  overflow:auto;
+}
+
+canvas#particlesCanvas{
+  position:fixed;
+  inset:0;
+  z-index:0;
+  pointer-events:none;
+}
+
+.container{position:relative;width:100%;max-width:880px;z-index:2;display:flex;gap:18px;align-items:flex-start;justify-content:center;}
+
+.card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));border-radius:14px;padding:26px;box-shadow:0 12px 40px rgba(0,0,0,0.6);border:1px solid rgba(255,255,255,0.03);width:360px;}
+
+.avatar-wrap{text-align:center;margin-top:-80px;margin-bottom:8px;}
+.avatar{width:140px;height:140px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:64px;background:conic-gradient(rgba(255,0,170,0.08),rgba(0,0,0,0.06));border:8px solid rgba(0,0,0,0.45);box-shadow:0 10px 30px rgba(0,0,0,0.6);position:relative;overflow:hidden;}
+.emoji{display:inline-block;transform-origin:center center;animation:spin 6s linear infinite;filter:drop-shadow(0 6px 12px rgba(200,0,140,0.28));font-size:64px;}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+h1{text-align:center;margin:6px 0 12px;font-size:28px;letter-spacing:1px;color:var(--text);text-shadow:0 2px 0 rgba(0,0,0,0.7);}
+.input{width:100%;display:block;padding:12px 14px;border-radius:8px;background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.03);color:var(--text);margin-bottom:12px;box-sizing:border-box;}
+.btn{width:100%;padding:12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--neon),var(--neon-2));color:#0b0010;font-weight:700;margin-bottom:10px;box-shadow:0 8px 22px rgba(200,10,150,0.14),inset 0 -2px 6px rgba(0,0,0,0.15);cursor:pointer;transition:all .25s;}
+.btn:hover{filter:brightness(1.1);}
+.btn.secondary{background:linear-gradient(90deg,#c4309e,#b3218f);color:white;}
+p.hint{text-align:center;color:var(--muted);font-size:13px;margin-top:6px}
+
+.panel{display:none;width:480px;}
+.panel-card{background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(0,0,0,0.12));border-radius:10px;padding:18px;border:1px solid rgba(255,255,255,0.02);box-shadow:0 10px 30px rgba(0,0,0,0.5);}
+
+.tabs{display:flex;gap:8px;margin-bottom:12px;}
+.tab{flex:1;text-align:center;padding:10px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));color:var(--muted);font-weight:800;letter-spacing:0.6px;cursor:pointer;border:1px solid rgba(255,255,255,0.02);}
+.tab.active{color:var(--neon);background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(0,0,0,0.12));box-shadow:inset 0 -6px 12px rgba(140,0,140,0.06);}
+.section-title{color:var(--neon);font-weight:900;margin-bottom:10px;letter-spacing:1px;}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.02);border-radius:8px;padding:12px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.03);}
+.toggle .label{font-weight:800;color:var(--text);}
+.switch{width:54px;height:30px;border-radius:30px;background:rgba(255,255,255,0.06);position:relative;padding:4px;cursor:pointer;}
+.knob{width:22px;height:22px;border-radius:50%;background:white;position:absolute;left:4px;top:4px;transition:all .25s;box-shadow:0 4px 10px rgba(0,0,0,0.4);}
+.switch.on{background:linear-gradient(90deg,var(--neon),var(--neon-2));}
+.switch.on .knob{left:28px;}
+
+.slider-box{background:rgba(255,255,255,0.02);border-radius:8px;padding:12px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.03);}
+.slider-label{font-weight:800;color:var(--text);margin-bottom:6px;display:flex;justify-content:space-between;}
+input[type=range]{width:100%;appearance:none;height:6px;border-radius:3px;background:rgba(255,255,255,0.08);outline:none;cursor:pointer;}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:white;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.4);}
+
+.color-picker{background:rgba(255,255,255,0.02);border-radius:8px;padding:12px;border:1px solid rgba(255,255,255,0.03);margin-top:10px;}
+.color-picker label{font-weight:800;color:var(--text);display:block;margin-bottom:8px;}
+input[type=color]{width:100%;height:40px;border:none;border-radius:8px;background:transparent;cursor:pointer;}
+</style>
+
+</head>
+<body>
+<canvas id="particlesCanvas"></canvas>
+
+<div class="container">
+  <div class="card" id="loginCard">
+    <div class="avatar-wrap"><div class="avatar"><div class="emoji" id="emoji">🔐</div></div></div>
+    <h1>Login por Key</h1>
+    <input id="keyInput" class="input" placeholder="Cole sua Key gerada" autocomplete="off"/>
+    <button class="btn" id="loginBtn">Entrar</button>
+    <button class="btn secondary" id="discordBtn">Discord Oficial</button>
+    <p class="hint">Use o <strong>Gerador de Keys</strong> (arquivo separado) para criar chaves válidas. As keys são salvas no localStorage em <code>aux_keys</code>.</p>
+  </div>
+
+  <div class="panel" id="panel">
+    <div class="panel-card">
+      <div class="tabs">
+        <div class="tab active" data-tab="boneco">BONECO</div>
+        <div class="tab" data-tab="recursos">RECURSOS</div>
+        <div class="tab" data-tab="antiban">ANTI-BAN</div>
+        <div class="tab" data-tab="injecao">INJEÇÃO</div>
+      </div>
+
+      <div class="tab-content" id="boneco">
+        <div class="section-title">SISTEMA DE BONECO</div>
+        <div class="toggle"><div class="label">AIMBOT</div><div class="switch"><div class="knob"></div></div></div>
+        <div class="toggle"><div class="label">HEADSHOT</div><div class="switch"><div class="knob"></div></div></div>
+        <div class="toggle"><div class="label">IGNORAR DERRUBADOS</div><div class="switch"><div class="knob"></div></div></div>
+
+        <div class="slider-box">
+          <div class="slider-label"><span>CAMPO DE VISÃO:</span> <span id="fovValue">1</span></div>
+          <input type="range" id="fovRange" min="1" max="120" value="1">
+        </div>
+        <div class="slider-box">
+          <div class="slider-label"><span>DISTÂNCIA:</span> <span id="distValue">50m</span></div>
+          <input type="range" id="distRange" min="10" max="200" value="50">
+        </div>
+        <div class="slider-box">
+          <div class="slider-label"><span>SUAVIDADE:</span> <span id="smoothValue">0%</span></div>
+          <input type="range" id="smoothRange" min="0" max="100" value="0">
+        </div>
+      </div>
+
+      <div class="tab-content" id="recursos" style="display:none">
+        <div class="section-title">RECURSOS</div>
+        <div class="toggle"><div class="label">NO RECOIL</div><div class="switch"><div class="knob"></div></div></div>
+
+        <div class="color-picker">
+          <label for="colorInput">COR DO PAINEL</label>
+          <input type="color" id="colorInput" value="#ff2fb0">
+        </div>
+      </div>
+
+      <div class="tab-content" id="antiban" style="display:none">
+        <div class="section-title">ANTI-BAN</div>
+        <div class="toggle"><div class="label">ANTI BAN</div><div class="switch"><div class="knob"></div></div></div>
+        <div class="toggle"><div class="label">ANTI BLACKLIST</div><div class="switch"><div class="knob"></div></div></div>
+        <div class="toggle"><div class="label">ANTI DENÚNCIAS</div><div class="switch"><div class="knob"></div></div></div>
+        <div class="toggle"><div class="label">ANTI LEG</div><div class="switch"><div class="knob"></div></div></div>
+      </div>
+
+      <div class="tab-content" id="injecao" style="display:none">
+        <div class="section-title">SISTEMA DE INJEÇÃO</div>
+        <div class="injection-box" style="text-align:center;">
+          <div style="text-align:center;color:var(--muted);font-weight:800;margin-bottom:4px">STATUS DA INJEÇÃO</div>
+          <div id="ballEmoji" style="font-size:40px;">⚪</div>
+          <div id="statusText" style="margin-top:6px;">Aguardando inicialização...</div>
+          <div style="display:flex;gap:10px;margin-top:10px;">
+            <button id="startBtn" class="btn">INICIAR INJEÇÃO</button>
+            <button id="stopBtn" class="btn">PARAR INJEÇÃO</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script>
+// --------------------------
+// LOGIN POR KEYS (localStorage)
+// --------------------------
+const STORAGE_KEY = 'aux_keys'; // mesma chave usada pelo gerador
+
+function loadGeneratedKeys(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return [];
+    const arr = JSON.parse(raw);
+    if(!Array.isArray(arr)) return [];
+    return arr;
+  }catch(e){
+    console.error('Erro ao ler keys do storage:', e);
+    return [];
+  }
+}
+
+function isKeyValid(inputKey){
+  if(!inputKey) return false;
+  const arr = loadGeneratedKeys();
+  const found = arr.find(k => k.key === inputKey);
+  if(!found) return false;
+  // verifica expiração
+  if(Date.now() > (found.expires || 0)) return false;
+  return true;
+}
+
+// Elementos de login
+const loginBtn = document.getElementById('loginBtn');
+const keyInput = document.getElementById('keyInput');
+const loginCard = document.getElementById('loginCard');
+const panel = document.getElementById('panel');
+
+loginBtn.onclick = () => {
+  const key = keyInput.value.trim();
+  if(isKeyValid(key)){
+    // animação de saída e abrir painel
+    loginCard.style.opacity='0';
+    loginCard.style.transform='translateY(-20px) scale(.98)';
+    setTimeout(()=>{ loginCard.style.display='none'; panel.style.display='block'; }, 420);
+  } else {
+    alert('Key inválida ou expirada. Gere uma Key usando o Gerador de Keys e importe-a para este navegador (localStorage).');
+  }
+};
+
+// link Discord
+document.getElementById('discordBtn').onclick = () => window.open('https://discord.com','_blank');
+
+// --------------------------
+// UI: TABS E SWITCHES
+// --------------------------
+document.querySelectorAll('.tab').forEach(tab=>tab.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  tab.classList.add('active');
+  const id = tab.dataset.tab;
+  document.querySelectorAll('.tab-content').forEach(c=>c.style.display = (c.id===id?'':'none'));
+});
+
+// toggles switches
+document.querySelectorAll('.switch').forEach(sw=>{
+  sw.onclick = () => sw.classList.toggle('on');
+});
+
+// slider displays
+const fovRange = document.getElementById('fovRange');
+const fovValue = document.getElementById('fovValue');
+fovRange.oninput = ()=> fovValue.textContent = fovRange.value;
+
+const distRange = document.getElementById('distRange');
+const distValue = document.getElementById('distValue');
+distRange.oninput = ()=> distValue.textContent = distRange.value + 'm';
+
+const smoothRange = document.getElementById('smoothRange');
+const smoothValue = document.getElementById('smoothValue');
+smoothRange.oninput = ()=> smoothValue.textContent = smoothRange.value + '%';
+
+// color picker apply (aplica apenas visual local)
+document.getElementById('colorInput').oninput = (e)=>{
+  const v = e.target.value;
+  document.documentElement.style.setProperty('--neon', v);
+};
+
+// --------------------------
+// INJEÇÃO SIMULADA (mesma lógica do seu original)
+// --------------------------
+const startBtn = document.getElementById('startBtn');
+const stopBtn  = document.getElementById('stopBtn');
+const ballEmoji = document.getElementById('ballEmoji');
+const statusText = document.getElementById('statusText');
+let injectionTimer = null;
+let progressBar = null;
+
+function createProgressBar(){
+  if(progressBar) progressBar.remove();
+  progressBar = document.createElement('div');
+  progressBar.style.height='6px';
+  progressBar.style.width='0%';
+  progressBar.style.borderRadius='4px';
+  progressBar.style.marginTop='10px';
+  progressBar.style.background='linear-gradient(90deg,var(--neon),var(--neon-2))';
+  progressBar.style.transition='width .3s linear';
+  document.querySelector('.injection-box').appendChild(progressBar);
+}
+
+function setBall(stage){
+  if(stage===0){
+    ballEmoji.textContent='⚪';
+    statusText.textContent='Aguardando inicialização...';
+    startBtn.disabled=false; stopBtn.disabled=true;
+    if(progressBar) progressBar.remove();
+    const openBtn=document.querySelector('.injection-box button.secondary');
+    if(openBtn) openBtn.remove();
+  }
+  else if(stage===1){
+    ballEmoji.textContent='🟠';
+    statusText.textContent='Injetando... (Aguardando injeção)';
+    startBtn.disabled=true; stopBtn.disabled=false;
+    createProgressBar();
+
+    let progress=0;
+    injectionTimer = setInterval(()=>{
+      progress += 10;
+      progressBar.style.width = progress + '%';
+      if(progress >= 100){
+        clearInterval(injectionTimer);
+        setBall(2);
+      }
+    }, 1000);
+  }
+  else if(stage===2){
+    ballEmoji.textContent='🟢';
+    statusText.textContent='✅ Injeção concluída! Clique abaixo para abrir o Free Fire (Play Store).';
+    startBtn.disabled=true;
+    stopBtn.disabled=false;
+    const openBtn = document.createElement('button');
+    openBtn.textContent='ABRIR FREE FIRE';
+    openBtn.className='btn secondary';
+    openBtn.style.marginTop='12px';
+    openBtn.onclick = ()=> window.open('https://play.google.com/store/apps/details?id=com.dts.freefireth','_blank');
+    if(!document.querySelector('.injection-box button.secondary'))
+      document.querySelector('.injection-box').appendChild(openBtn);
+  }
+}
+
+function startInjectionSequence(){ clearInterval(injectionTimer); setBall(1); }
+function stopInjection(){ clearInterval(injectionTimer); setBall(0); }
+
+startBtn.onclick = startInjectionSequence;
+stopBtn.onclick  = stopInjection;
+
+setBall(0);
+
+// --------------------------
+// PARTICLES (simples, leve)
+// --------------------------
+(function particles(){
+  const canvas = document.getElementById('particlesCanvas');
+  if(!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let w=canvas.width = innerWidth, h=canvas.height = innerHeight;
+  window.addEventListener('resize', ()=>{ w=canvas.width = innerWidth; h=canvas.height = innerHeight; });
+  const pts=[];
+  const amount = Math.max(20, Math.floor((w*h)/70000));
+  for(let i=0;i<amount;i++){
+    pts.push({
+      x: Math.random()*w,
+      y: Math.random()*h,
+      vx: (Math.random()-0.5)*0.3,
+      vy: (Math.random()-0.5)*0.3,
+      r: Math.random()*1.5+0.5
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    for(let p of pts){
+      p.x += p.vx; p.y += p.vy;
+      if(p.x<0) p.x = w;
+      if(p.x> w) p.x = 0;
+      if(p.y<0) p.y = h;
+      if(p.y> h) p.y = 0;
+      ctx.beginPath();
+      ctx.fillStyle = 'rgba(200,0,140,0.08)';
+      ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+      ctx.fill();
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+</script>
+</body>
+</html>
